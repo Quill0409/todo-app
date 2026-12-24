@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172033">
+<meta name="description" content="カテゴリーごとにタスクを整理できるシンプルなTodoアプリ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Todo</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--panel:#192438;--panel2:#202e45;--line:#30415b;--text:#f3f6fb;--muted:#9eacc0;--accent:#8db7ff;--green:#8ed8b2;--danger:#ff9a9a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -10%,#263b5e 0,transparent 42%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;min-height:100vh}
+.app{max-width:760px;margin:auto;padding:env(safe-area-inset-top) 18px calc(28px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;padding:24px 2px 20px}
+.brand{font-size:25px;font-weight:800;letter-spacing:.04em}.sub{font-size:12px;color:var(--muted);margin-top:3px}
+.iconbtn,.btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:13px;padding:11px 14px;font:inherit;cursor:pointer}
+.summary{background:linear-gradient(135deg,#233b5d,#1b2b43);border:1px solid #3b5274;border-radius:20px;padding:19px;margin-bottom:22px}
+.summarytop{display:flex;justify-content:space-between;align-items:center}.summary strong{font-size:25px}.summary small{color:#c0cde0}.progress{height:7px;background:#34445c;border-radius:9px;margin-top:14px;overflow:hidden}.bar{height:100%;width:0;background:var(--green);border-radius:9px;transition:width .2s}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 12px}.sectionhead h2{font-size:15px;margin:0;color:#dce6f5;letter-spacing:.04em}
+.categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.category{border:1px solid var(--line);background:var(--panel);border-radius:17px;padding:15px;text-align:left;color:var(--text);cursor:pointer;min-height:94px}
+.category.active{border-color:var(--accent);background:#233653;box-shadow:0 0 0 1px #8db7ff30}
+.catname{font-size:15px;font-weight:700}.catmeta{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:11px}
+.taskarea{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:10px}
+.tasktop{display:flex;align-items:center;justify-content:space-between;gap:10px}.tasktop h2{font-size:18px;margin:0}.tasklist{display:grid;gap:8px;margin-top:13px}
+.task{display:flex;align-items:flex-start;gap:11px;background:var(--panel2);padding:12px;border-radius:13px;border:1px solid transparent}
+.task.done{opacity:.55}.task.done .tasktitle{text-decoration:line-through}
+.check{width:21px;height:21px;accent-color:#8ed8b2;margin:2px 0 0;flex:none}
+.taskbody{min-width:0;flex:1}.tasktitle{font-size:14px;overflow-wrap:anywhere}.taskinfo{font-size:11px;color:var(--muted);margin-top:5px}.taskactions{display:flex;gap:5px}.tiny{border:0;background:transparent;color:var(--muted);padding:4px 6px;font-size:16px;cursor:pointer}
+.empty{text-align:center;color:var(--muted);padding:25px 8px;font-size:13px}
+.addrow{display:flex;gap:8px;margin-top:12px}.addrow input{flex:1;min-width:0}
+input,select{background:#111c2d;color:var(--text);border:1px solid var(--line);border-radius:11px;padding:12px;font:inherit}
+.addbtn{background:#8db7ff;color:#102039;border:0;border-radius:11px;padding:0 17px;font-weight:800;font-size:20px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.tools button{font-size:12px;padding:9px 11px}
+footer{font-size:11px;color:var(--muted);text-align:center;margin:24px 0 5px}
+dialog{background:#192438;color:var(--text);border:1px solid var(--line);border-radius:18px;width:min(92vw,440px);padding:20px}
+dialog::backdrop{background:#050a12bb}.modal h3{margin:0 0 15px}.field{display:grid;gap:6px;margin:12px 0;font-size:12px;color:var(--muted)}.field input,.field select{width:100%}.modalactions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+@media(min-width:600px){.app{padding-left:26px;padding-right:26px}.categories{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div><div class="brand">✓ Todo</div><div class="sub">やることを、すっきり整理。</div></div><button class="iconbtn" id="addCategory">＋ カテゴリー</button></header>
+<section class="summary"><div class="summarytop"><div><small>すべてのタスク</small><div><strong id="remaining">0</strong> <small>件 残っています</small></div></div><div style="text-align:right"><small>完了</small><div><strong id="completed">0</strong></div></div></div><div class="progress"><div class="bar" id="progress"></div></div></section>
+<div class="sectionhead"><h2>カテゴリー</h2><small id="catCount" style="color:var(--muted)"></small></div>
+<div class="categories" id="categories"></div>
+<section class="taskarea">
+<div class="tasktop"><h2 id="activeTitle">引越</h2><button class="btn" id="renameCategory">編集</button></div>
+<div class="addrow"><input id="newTask" placeholder="新しいタスクを入力" maxlength="120"><button class="addbtn" id="addTask" aria-label="タスク追加">＋</button></div>
+<div class="tasklist" id="tasks"></div>
+</section>
+<div class="tools"><button class="btn" id="export">バックアップを書き出す</button><button class="btn" id="import">バックアップを読み込む</button><input id="fileInput" type="file" accept="application/json" hidden></div>
+<footer>データはこの端末のブラウザ内に自動保存されます。</footer>
+</div>
+<dialog id="categoryDialog"><form method="dialog" class="modal" id="categoryForm"><h3 id="categoryDialogTitle">カテゴリー追加</h3><label class="field">カテゴリー名<input id="categoryName" maxlength="30" required></label><div class="modalactions"><button class="btn" value="cancel">キャンセル</button><button class="btn" id="saveCategory" value="ok">保存</button></div></form></dialog>
+<dialog id="taskDialog"><form method="dialog" class="modal" id="taskForm"><h3>タスク編集</h3><label class="field">タスク名<input id="editTitle" maxlength="120" required></label><label class="field">期限<input id="editDue" type="date"></label><label class="field">優先度<select id="editPriority"><option value="normal">通常</option><option value="high">高</option><option value="low">低</option></select></label><div class="modalactions"><button class="btn" value="cancel">キャンセル</button><button class="btn" id="saveTask" value="ok">保存</button></div></form></dialog>
+<script>
+const KEY='simple-todo-v1';
+const initial={categories:[{id:'move',name:'引越'},{id:'shopping',name:'買い物リスト'}],tasks:[{id:'t1',categoryId:'move',title:'引越日の確定',done:false,due:'',priority:'normal'},{id:'t2',categoryId:'move',title:'産業廃棄物の確認',done:false,due:'',priority:'normal'},{id:'t3',categoryId:'shopping',title:'リップクリーム',done:false,due:'',priority:'normal'}]};
+let data;try{data=JSON.parse(localStorage.getItem(KEY))||initial}catch{data=initial}
+let activeId=data.categories[0]?.id||null, editingCategory=null, editingTask=null;
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+ const done=data.tasks.filter(t=>t.done).length, total=data.tasks.length;
+ $('remaining').textContent=total-done;$('completed').textContent=done;$('progress').style.width=(total?done/total*100:0)+'%';
+ $('catCount').textContent=data.categories.length+'カテゴリー';
+ $('categories').innerHTML=data.categories.map(c=>{let ts=data.tasks.filter(t=>t.categoryId===c.id);return `<button class="category ${activeId===c.id?'active':''}" data-cat="${c.id}"><div class="catname">${esc(c.name)}</div><div class="catmeta"><span>${ts.filter(t=>!t.done).length}件 残り</span><span>${ts.filter(t=>t.done).length}/${ts.length} 完了</span></div></button>`}).join('');
+ document.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{activeId=b.dataset.cat;render()});
+ const cat=data.categories.find(c=>c.id===activeId);$('activeTitle').textContent=cat?cat.name:'カテゴリーなし';
+ $('renameCategory').disabled=!cat;
+ const ts=data.tasks.filter(t=>t.categoryId===activeId);
+ $('tasks').innerHTML=ts.length?ts.map(t=>`<div class="task ${t.done?'done':''}"><input class="check" type="checkbox" data-check="${t.id}" ${t.done?'checked':''}><div class="taskbody"><div class="tasktitle">${esc(t.title)}</div><div class="taskinfo">${t.due?'期限 '+esc(t.due)+' ・ ':''}${t.priority==='high'?'優先度：高':t.priority==='low'?'優先度：低':'通常'}</div></div><div class="taskactions"><button class="tiny" data-edit="${t.id}" aria-label="編集">✎</button><button class="tiny" data-delete="${t.id}" aria-label="削除">×</button></div></div>`).join(''):'<div class="empty">タスクはありません。上から追加できます。</div>';
+ document.querySelectorAll('[data-check]').forEach(e=>e.onchange=()=>{let t=data.tasks.find(x=>x.id===e.dataset.check);t.done=e.checked;save()});
+ document.querySelectorAll('[data-edit]').forEach(e=>e.onclick=()=>openTask(e.dataset.edit));
+ document.querySelectorAll('[data-delete]').forEach(e=>e.onclick=()=>{if(confirm('このタスクを削除しますか？')){data.tasks=data.tasks.filter(t=>t.id!==e.dataset.delete);save()}});
+}
+$('addTask').onclick=()=>{const v=$('newTask').value.trim();if(!v)return;if(!activeId){alert('先にカテゴリーを追加してください');return}data.tasks.push({id:crypto.randomUUID(),categoryId:activeId,title:v,done:false,due:'',priority:'normal'});$('newTask').value='';save()};
+$('newTask').onkeydown=e=>{if(e.key==='Enter')$('addTask').click()};
+function openCategory(id=null){editingCategory=id;const c=data.categories.find(x=>x.id===id);$('categoryDialogTitle').textContent=c?'カテゴリー名を変更':'カテゴリー追加';$('categoryName').value=c?.name||'';$('categoryDialog').showModal()}
+$('addCategory').onclick=()=>openCategory();$('renameCategory').onclick=()=>openCategory(activeId);
+$('saveCategory').onclick=e=>{e.preventDefault();let name=$('categoryName').value.trim();if(!name)return;if(editingCategory){data.categories.find(c=>c.id===editingCategory).name=name}else{let id=crypto.randomUUID();data.categories.push({id,name});activeId=id}$('categoryDialog').close();save()};
+function openTask(id){editingTask=id;let t=data.tasks.find(x=>x.id===id);$('editTitle').value=t.title;$('editDue').value=t.due||'';$('editPriority').value=t.priority||'normal';$('taskDialog').showModal()}
+$('saveTask').onclick=e=>{e.preventDefault();let t=data.tasks.find(x=>x.id===editingTask);let title=$('editTitle').value.trim();if(!title)return;t.title=title;t.due=$('editDue').value;t.priority=$('editPriority').value;$('taskDialog').close();save()};
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='todo-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)};
+$('import').onclick=()=>$('fileInput').click();$('fileInput').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.categories)||!Array.isArray(x.tasks))throw Error();if(confirm('現在のデータをバックアップ内容で置き換えますか？')){data=x;activeId=data.categories[0]?.id||null;save()}}catch{alert('バックアップファイルを読み込めませんでした')}e.target.value=''};
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+render();
+</script>
+</body></html>
